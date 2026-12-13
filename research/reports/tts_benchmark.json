@@ -1,0 +1,51 @@
+{
+  "benchmark": "tts_comparison",
+  "timestamp": "2026-12-13T04:43:40Z",
+  "hardware": {
+    "os_name": "Windows 11",
+    "python_version": "3.12.4",
+    "cpu_count": 8,
+    "total_ram_gb": 7.75,
+    "free_ram_gb": 1.08,
+    "disk_free_gb": 9.34,
+    "cuda_available": false,
+    "gpu_name": null,
+    "gpu_vram_gb": null,
+    "process_rss_mb": 1472.18
+  },
+  "results": [
+    {
+      "engine": "kokoro",
+      "status": "executed",
+      "num_prompts": 2,
+      "mean_latency_ms": 3276.04,
+      "mean_first_chunk_ms": 3276.02,
+      "mean_audio_duration_s": 5.35,
+      "mean_rtf": 0.612,
+      "max_rss_mb": 1295.03,
+      "notes": ""
+    },
+    {
+      "engine": "piper",
+      "status": "executed",
+      "num_prompts": 2,
+      "mean_latency_ms": 301.25,
+      "mean_first_chunk_ms": 301.24,
+      "mean_audio_duration_s": 4.383,
+      "mean_rtf": 0.0689,
+      "max_rss_mb": 1375.51,
+      "notes": ""
+    },
+    {
+      "engine": "browser",
+      "status": "client_side_only",
+      "num_prompts": 2,
+      "mean_latency_ms": 0.0,
+      "mean_first_chunk_ms": 0.0,
+      "mean_audio_duration_s": null,
+      "mean_rtf": null,
+      "max_rss_mb": 1472.18,
+      "notes": "Synthesized in browser via Web Speech API; server overhead 0 ms."
+    }
+  ]
+}

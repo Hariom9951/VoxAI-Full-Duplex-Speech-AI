@@ -1,0 +1,3 @@
+model,stage,mean_wer,mean_cer,num_samples,train_time_s
+openai/whisper-tiny,pretrained,0.2198,0.0824,8,0.0
+openai/whisper-tiny,finetuned_lora,0.1823,0.079,8,181.22

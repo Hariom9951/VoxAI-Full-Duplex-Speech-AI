@@ -1,0 +1,4 @@
+engine,status,vad_barge_in_ms,asr_ms,llm_ms,tts_ms,total_e2e_ms,simultaneous_listen_speak
+Engine A (Half-Duplex Turn),executed,76.07,759.29,0.11,16034.51,16951.11,False
+Engine A (Cascaded Duplex + Barge-In),executed,128.65,532.06,0.03,15715.28,16482.11,True
+Engine B (Native Kyutai Moshi 7B),not_executed_hardware_gated,,,,,,True

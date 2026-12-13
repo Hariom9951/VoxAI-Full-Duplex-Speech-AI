@@ -1,0 +1,118 @@
+{
+  "benchmark": "ml_classifiers_comparison",
+  "timestamp": "2026-12-13T04:37:22Z",
+  "dataset": "hf-internal-testing/librispeech_asr_dummy (73 utterances, speaker-independent split)",
+  "hardware": {
+    "os_name": "Windows 11",
+    "python_version": "3.12.4",
+    "cpu_count": 8,
+    "total_ram_gb": 7.75,
+    "free_ram_gb": 1.91,
+    "disk_free_gb": 9.35,
+    "cuda_available": false,
+    "gpu_name": null,
+    "gpu_vram_gb": null,
+    "process_rss_mb": 309.26
+  },
+  "results": [
+    {
+      "task": "interruption_detection",
+      "model": "logistic_regression",
+      "accuracy": 0.85,
+      "precision": 0.8182,
+      "recall": 0.9,
+      "f1_score": 0.8571,
+      "confusion_matrix": "[[16, 4], [2, 18]]",
+      "train_time_s": 0.557,
+      "mlflow_run_id": "5cd8d47d66b74f6eac611f6d59b55aa4"
+    },
+    {
+      "task": "interruption_detection",
+      "model": "random_forest",
+      "accuracy": 0.775,
+      "precision": 0.72,
+      "recall": 0.9,
+      "f1_score": 0.8,
+      "confusion_matrix": "[[13, 7], [2, 18]]",
+      "train_time_s": 2.605,
+      "mlflow_run_id": "85c197ec45124dcc82dcae0751232976"
+    },
+    {
+      "task": "interruption_detection",
+      "model": "lstm_sequence_classifier",
+      "accuracy": 0.675,
+      "precision": 0.6296,
+      "recall": 0.85,
+      "f1_score": 0.7234,
+      "confusion_matrix": "[[10, 10], [3, 17]]",
+      "train_time_s": 4.254,
+      "mlflow_run_id": "4049ca7e9e3f4ca591405dd137c8406e"
+    },
+    {
+      "task": "turn_taking",
+      "model": "logistic_regression",
+      "accuracy": 0.975,
+      "precision": 0.9524,
+      "recall": 1.0,
+      "f1_score": 0.9756,
+      "confusion_matrix": "[[19, 1], [0, 20]]",
+      "train_time_s": 0.337,
+      "mlflow_run_id": "8548973c0747479aafc1ce5e89c3b46a"
+    },
+    {
+      "task": "turn_taking",
+      "model": "random_forest",
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "confusion_matrix": "[[20, 0], [0, 20]]",
+      "train_time_s": 4.224,
+      "mlflow_run_id": "6597eb53eb1f40738a86f06b71cec5fa"
+    },
+    {
+      "task": "turn_taking",
+      "model": "lstm_sequence_classifier",
+      "accuracy": 0.625,
+      "precision": 0.5862,
+      "recall": 0.85,
+      "f1_score": 0.6939,
+      "confusion_matrix": "[[8, 12], [3, 17]]",
+      "train_time_s": 6.552,
+      "mlflow_run_id": "28c75586594846a1b44d8c001c79b731"
+    },
+    {
+      "task": "speech_activity",
+      "model": "logistic_regression",
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "confusion_matrix": "[[20, 0], [0, 20]]",
+      "train_time_s": 0.311,
+      "mlflow_run_id": "ad15f778e1bc4c89b65f56fdb48c97fd"
+    },
+    {
+      "task": "speech_activity",
+      "model": "random_forest",
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "confusion_matrix": "[[20, 0], [0, 20]]",
+      "train_time_s": 3.917,
+      "mlflow_run_id": "cb33991c4ef8444c8cb2dd2b32558636"
+    },
+    {
+      "task": "speech_activity",
+      "model": "lstm_sequence_classifier",
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "confusion_matrix": "[[20, 0], [0, 20]]",
+      "train_time_s": 6.868,
+      "mlflow_run_id": "98ae292d3e144533816f70a1e6a87265"
+    }
+  ]
+}

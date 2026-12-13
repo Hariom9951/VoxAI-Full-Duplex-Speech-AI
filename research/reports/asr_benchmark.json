@@ -1,0 +1,123 @@
+{
+  "benchmark": "asr_comparison",
+  "timestamp": "2026-12-13T03:58:53Z",
+  "dataset": "hf-internal-testing/librispeech_asr_dummy (validation)",
+  "hardware": {
+    "os_name": "Windows 11",
+    "python_version": "3.12.4",
+    "cpu_count": 8,
+    "total_ram_gb": 7.75,
+    "free_ram_gb": 1.62,
+    "disk_free_gb": 9.35,
+    "cuda_available": false,
+    "gpu_name": null,
+    "gpu_vram_gb": null,
+    "process_rss_mb": 384.38
+  },
+  "results": [
+    {
+      "model_id": "faster-whisper",
+      "condition": "clean",
+      "device": "cpu",
+      "status": "executed",
+      "num_samples": 6,
+      "mean_wer": 0.119,
+      "mean_cer": 0.0512,
+      "mean_latency_ms": 1724.92,
+      "mean_rtf": 0.1986,
+      "max_rss_mb": 514.0,
+      "error": ""
+    },
+    {
+      "model_id": "faster-whisper",
+      "condition": "noisy_10db",
+      "device": "cpu",
+      "status": "executed",
+      "num_samples": 6,
+      "mean_wer": 0.1958,
+      "mean_cer": 0.1126,
+      "mean_latency_ms": 1378.32,
+      "mean_rtf": 0.1401,
+      "max_rss_mb": 491.89,
+      "error": ""
+    },
+    {
+      "model_id": "whisper-tiny",
+      "condition": "clean",
+      "device": "cpu",
+      "status": "executed",
+      "num_samples": 6,
+      "mean_wer": 0.1116,
+      "mean_cer": 0.0474,
+      "mean_latency_ms": 8435.59,
+      "mean_rtf": 1.0817,
+      "max_rss_mb": 690.96,
+      "error": ""
+    },
+    {
+      "model_id": "whisper-tiny",
+      "condition": "noisy_10db",
+      "device": "cpu",
+      "status": "executed",
+      "num_samples": 6,
+      "mean_wer": 0.1632,
+      "mean_cer": 0.0989,
+      "mean_latency_ms": 4834.62,
+      "mean_rtf": 0.458,
+      "max_rss_mb": 551.44,
+      "error": ""
+    },
+    {
+      "model_id": "whisper-base",
+      "condition": "clean",
+      "device": "cpu",
+      "status": "executed",
+      "num_samples": 6,
+      "mean_wer": 0.1112,
+      "mean_cer": 0.0464,
+      "mean_latency_ms": 9440.33,
+      "mean_rtf": 0.9722,
+      "max_rss_mb": 729.5,
+      "error": ""
+    },
+    {
+      "model_id": "whisper-base",
+      "condition": "noisy_10db",
+      "device": "cpu",
+      "status": "executed",
+      "num_samples": 6,
+      "mean_wer": 0.1806,
+      "mean_cer": 0.0982,
+      "mean_latency_ms": 8843.2,
+      "mean_rtf": 0.8621,
+      "max_rss_mb": 634.22,
+      "error": ""
+    },
+    {
+      "model_id": "wav2vec2",
+      "condition": "clean",
+      "device": "cpu",
+      "status": "executed",
+      "num_samples": 6,
+      "mean_wer": 0.0556,
+      "mean_cer": 0.0188,
+      "mean_latency_ms": 9356.25,
+      "mean_rtf": 0.8456,
+      "max_rss_mb": 596.13,
+      "error": ""
+    },
+    {
+      "model_id": "wav2vec2",
+      "condition": "noisy_10db",
+      "device": "cpu",
+      "status": "executed",
+      "num_samples": 6,
+      "mean_wer": 0.246,
+      "mean_cer": 0.1198,
+      "mean_latency_ms": 8400.02,
+      "mean_rtf": 0.6878,
+      "max_rss_mb": 513.32,
+      "error": ""
+    }
+  ]
+}

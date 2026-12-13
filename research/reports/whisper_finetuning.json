@@ -1,0 +1,132 @@
+{
+  "benchmark": "whisper_finetuning",
+  "timestamp": "2026-12-13T04:41:50Z",
+  "details": {
+    "model_name": "openai/whisper-tiny",
+    "device": "cpu",
+    "lora_applied": true,
+    "train_samples": 16,
+    "test_samples": 8,
+    "speaker_independent": true,
+    "epochs": 2,
+    "learning_rate": 0.0001,
+    "epoch_losses": [
+      2.8019,
+      2.3448
+    ],
+    "train_time_s": 181.22,
+    "pretrained": {
+      "mean_wer": 0.2198,
+      "mean_cer": 0.0824,
+      "num_samples": 8,
+      "examples": [
+        {
+          "id": "7976-110124-0000",
+          "speaker_id": "7976",
+          "reference": "long ago there lived a merchant who had three daughters",
+          "hypothesis": "long ago they re lived in march and two at three daughters",
+          "wer": 0.7,
+          "cer": 0.2
+        },
+        {
+          "id": "7976-110124-0001",
+          "speaker_id": "7976",
+          "reference": "every year at a certain day of a certain month he went away to a distant city to collect money on an account",
+          "hypothesis": "every year at a certain day of a certain month he went away to a distant city to collect money when it count",
+          "wer": 0.1304,
+          "cer": 0.0648
+        },
+        {
+          "id": "7976-110124-0002",
+          "speaker_id": "7976",
+          "reference": "how do you know asked their father i am older and wiser than you are and i know that there are many evils which might come upon you",
+          "hypothesis": "how do you know ask their father i am older and wiser than you are and i know that there are many evils which might come upon you",
+          "wer": 0.0357,
+          "cer": 0.0153
+        },
+        {
+          "id": "7976-110124-0003",
+          "speaker_id": "7976",
+          "reference": "when it was evening he led his band into a nearby street and in his disguise approached the merchant s house he knocked at the door",
+          "hypothesis": "when it was evening he led his band into a nearby street and in his disguise approached the merchant s house he knocked at the door",
+          "wer": 0.0,
+          "cer": 0.0
+        },
+        {
+          "id": "777-126732-0000",
+          "speaker_id": "777",
+          "reference": "all idealisation makes life poorer",
+          "hypothesis": "all idolization makes life poorer",
+          "wer": 0.2,
+          "cer": 0.0882
+        }
+      ]
+    },
+    "finetuned": {
+      "mean_wer": 0.1823,
+      "mean_cer": 0.079,
+      "num_samples": 8,
+      "examples": [
+        {
+          "id": "7976-110124-0000",
+          "speaker_id": "7976",
+          "reference": "long ago there lived a merchant who had three daughters",
+          "hypothesis": "long ago they lived in marchen to had three daughters",
+          "wer": 0.4,
+          "cer": 0.1636
+        },
+        {
+          "id": "7976-110124-0001",
+          "speaker_id": "7976",
+          "reference": "every year at a certain day of a certain month he went away to a distant city to collect money on an account",
+          "hypothesis": "every year at a certain day of a certain month he went away to a distant city to collect money when they count",
+          "wer": 0.1304,
+          "cer": 0.0741
+        },
+        {
+          "id": "7976-110124-0002",
+          "speaker_id": "7976",
+          "reference": "how do you know asked their father i am older and wiser than you are and i know that there are many evils which might come upon you",
+          "hypothesis": "how do you know ask their father i am older and wiser than you are and i know that there are many evils which might come upon you",
+          "wer": 0.0357,
+          "cer": 0.0153
+        },
+        {
+          "id": "7976-110124-0003",
+          "speaker_id": "7976",
+          "reference": "when it was evening he led his band into a nearby street and in his disguise approached the merchant s house he knocked at the door",
+          "hypothesis": "when it was evening he led his band into a nearby street and in his disguise approached the merchant s house he knocked at the door",
+          "wer": 0.0,
+          "cer": 0.0
+        },
+        {
+          "id": "777-126732-0000",
+          "speaker_id": "777",
+          "reference": "all idealisation makes life poorer",
+          "hypothesis": "all idolization makes life poorer",
+          "wer": 0.2,
+          "cer": 0.0882
+        }
+      ]
+    },
+    "saved_dir": "C:\\Users\\HP\\OneDrive\\Desktop\\VoxAI\\research\\artifacts\\whisper_ft\\openai_whisper-tiny"
+  },
+  "results": [
+    {
+      "model": "openai/whisper-tiny",
+      "stage": "pretrained",
+      "mean_wer": 0.2198,
+      "mean_cer": 0.0824,
+      "num_samples": 8,
+      "train_time_s": 0.0
+    },
+    {
+      "model": "openai/whisper-tiny",
+      "stage": "finetuned_lora",
+      "mean_wer": 0.1823,
+      "mean_cer": 0.079,
+      "num_samples": 8,
+      "train_time_s": 181.22
+    }
+  ]
+}

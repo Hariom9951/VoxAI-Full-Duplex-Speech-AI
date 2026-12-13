@@ -1,0 +1,9 @@
+model_id,condition,device,status,num_samples,mean_wer,mean_cer,mean_latency_ms,mean_rtf,max_rss_mb,error
+faster-whisper,clean,cpu,executed,6,0.119,0.0512,1724.92,0.1986,514.0,
+faster-whisper,noisy_10db,cpu,executed,6,0.1958,0.1126,1378.32,0.1401,491.89,
+whisper-tiny,clean,cpu,executed,6,0.1116,0.0474,8435.59,1.0817,690.96,
+whisper-tiny,noisy_10db,cpu,executed,6,0.1632,0.0989,4834.62,0.458,551.44,
+whisper-base,clean,cpu,executed,6,0.1112,0.0464,9440.33,0.9722,729.5,
+whisper-base,noisy_10db,cpu,executed,6,0.1806,0.0982,8843.2,0.8621,634.22,
+wav2vec2,clean,cpu,executed,6,0.0556,0.0188,9356.25,0.8456,596.13,
+wav2vec2,noisy_10db,cpu,executed,6,0.246,0.1198,8400.02,0.6878,513.32,

@@ -1,0 +1,4 @@
+engine,status,num_prompts,mean_latency_ms,mean_first_chunk_ms,mean_audio_duration_s,mean_rtf,max_rss_mb,notes
+kokoro,executed,2,3276.04,3276.02,5.35,0.612,1295.03,
+piper,executed,2,301.25,301.24,4.383,0.0689,1375.51,
+browser,client_side_only,2,0.0,0.0,,,1472.18,Synthesized in browser via Web Speech API; server overhead 0 ms.

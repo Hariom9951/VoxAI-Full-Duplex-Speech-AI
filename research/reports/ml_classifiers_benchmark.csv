@@ -1,0 +1,10 @@
+task,model,accuracy,precision,recall,f1_score,confusion_matrix,train_time_s,mlflow_run_id
+interruption_detection,logistic_regression,0.85,0.8182,0.9,0.8571,"[[16, 4], [2, 18]]",0.557,5cd8d47d66b74f6eac611f6d59b55aa4
+interruption_detection,random_forest,0.775,0.72,0.9,0.8,"[[13, 7], [2, 18]]",2.605,85c197ec45124dcc82dcae0751232976
+interruption_detection,lstm_sequence_classifier,0.675,0.6296,0.85,0.7234,"[[10, 10], [3, 17]]",4.254,4049ca7e9e3f4ca591405dd137c8406e
+turn_taking,logistic_regression,0.975,0.9524,1.0,0.9756,"[[19, 1], [0, 20]]",0.337,8548973c0747479aafc1ce5e89c3b46a
+turn_taking,random_forest,1.0,1.0,1.0,1.0,"[[20, 0], [0, 20]]",4.224,6597eb53eb1f40738a86f06b71cec5fa
+turn_taking,lstm_sequence_classifier,0.625,0.5862,0.85,0.6939,"[[8, 12], [3, 17]]",6.552,28c75586594846a1b44d8c001c79b731
+speech_activity,logistic_regression,1.0,1.0,1.0,1.0,"[[20, 0], [0, 20]]",0.311,ad15f778e1bc4c89b65f56fdb48c97fd
+speech_activity,random_forest,1.0,1.0,1.0,1.0,"[[20, 0], [0, 20]]",3.917,cb33991c4ef8444c8cb2dd2b32558636
+speech_activity,lstm_sequence_classifier,1.0,1.0,1.0,1.0,"[[20, 0], [0, 20]]",6.868,98ae292d3e144533816f70a1e6a87265

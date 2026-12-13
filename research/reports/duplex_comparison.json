@@ -1,0 +1,58 @@
+{
+  "benchmark": "duplex_comparison",
+  "timestamp": "2026-12-13T04:42:30Z",
+  "moshi_status": {
+    "engine": "engine_b_native_moshi",
+    "architecture": "Mimi (24kHz -> 12.5Hz neural codec, 80ms frame) + Temporal/Depth Transformer (7B) + Inner Monologue",
+    "mode_configured": "disabled",
+    "effective_state": "blocked_by_hardware_or_unconfigured",
+    "moshi_package_installed": false,
+    "sphn_opus_installed": false,
+    "local_gpu_feasible": false,
+    "remote_ws_url_configured": false,
+    "hf_repo": "kyutai/moshiko-pytorch-bf16",
+    "frame_rate_hz": 12.5,
+    "frame_size_samples": 1920,
+    "theoretical_frame_latency_ms": 80.0,
+    "practical_l4_latency_ms": 200.0,
+    "hardware": {
+      "total_ram_gb": 7.75,
+      "cuda_available": false,
+      "gpu_name": null,
+      "gpu_vram_gb": null
+    },
+    "blocker_reason": "Full 7B Moshi weights require >=16-24 GB VRAM (detected CUDA=False, VRAM=None GB, RAM=7.75 GB). Use notebooks/02_moshi_full_duplex_gpu.ipynb on Colab/Kaggle L4/A100 and set VOXAI_MOSHI_WS_URL."
+  },
+  "results": [
+    {
+      "engine": "Engine A (Half-Duplex Turn)",
+      "status": "executed",
+      "vad_barge_in_ms": 76.07,
+      "asr_ms": 759.29,
+      "llm_ms": 0.11,
+      "tts_ms": 16034.51,
+      "total_e2e_ms": 16951.11,
+      "simultaneous_listen_speak": false
+    },
+    {
+      "engine": "Engine A (Cascaded Duplex + Barge-In)",
+      "status": "executed",
+      "vad_barge_in_ms": 128.65,
+      "asr_ms": 532.06,
+      "llm_ms": 0.03,
+      "tts_ms": 15715.28,
+      "total_e2e_ms": 16482.11,
+      "simultaneous_listen_speak": true
+    },
+    {
+      "engine": "Engine B (Native Kyutai Moshi 7B)",
+      "status": "not_executed_hardware_gated",
+      "vad_barge_in_ms": null,
+      "asr_ms": null,
+      "llm_ms": null,
+      "tts_ms": null,
+      "total_e2e_ms": null,
+      "simultaneous_listen_speak": true
+    }
+  ]
+}
