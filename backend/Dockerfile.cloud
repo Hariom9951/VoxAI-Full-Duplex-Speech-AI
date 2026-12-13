@@ -1,0 +1,20 @@
+# Profile A: Lightweight Cloud Production (Render Free Tier <= 512 MB RAM)
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    VOXAI_PROFILE=cloud \
+    VOXAI_PERSIST_AUDIO=false
+
+WORKDIR /app
+
+COPY backend/requirements-cloud.txt ./backend/
+RUN pip install --no-cache-dir -r backend/requirements-cloud.txt
+
+COPY backend/app ./backend/app
+COPY research/reports ./research/reports
+
+WORKDIR /app/backend
+EXPOSE 8000
+
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: voxai-backend-cloud
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile.cloud
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: VOXAI_PROFILE
+        value: cloud
+      - key: VOXAI_PERSIST_AUDIO
+        value: "false"
+      - key: VOXAI_CORS_ORIGINS
+        value: "*"
+      - key: GROQ_API_KEY
+        sync: false
