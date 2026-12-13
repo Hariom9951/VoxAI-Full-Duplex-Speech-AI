@@ -1,0 +1,98 @@
+# Byte-compiled / Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+.conda/
+
+# Reference upstream repositories (never commit or push)
+references/
+
+# Secrets and environment variables
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+credentials.json
+
+# Datasets and large model weights
+data/raw/
+datasets/
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.onnx
+*.gguf
+*.ckpt
+*.joblib
+*.tar.gz
+*.zip
+models/checkpoints/
+artifacts/checkpoints/
+research/artifacts/
+
+# Caches and MLflow local runs
+.cache/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+mlruns/
+mlartifacts/
+*.db
+*.sqlite
+
+# Private audio recordings and temp files
+recordings/
+uploads/
+tmp/
+temp/
+*.wav
+!backend/tests/fixtures/*.wav
+!research/samples/*.wav
+*.mp3
+*.ogg
+*.flac
+
+# Frontend / Node
+node_modules/
+frontend/.next/
+frontend/out/
+frontend/dist/
+frontend/build/
+frontend/next-env.d.ts
+*.tsbuildinfo
+.turbo/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
