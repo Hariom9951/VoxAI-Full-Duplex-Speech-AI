@@ -29,23 +29,28 @@ export default function OverviewDashboardPage() {
   const [reportsCount, setReportsCount] = useState<number>(0);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [waking, setWaking] = useState(false);
 
   useEffect(() => {
+    const wakeTimer = setTimeout(() => setWaking(true), 2000);
     async function load() {
       try {
         const [c, r] = await Promise.all([
-          apiFetch<Capabilities>("/api/system/capabilities"),
-          apiFetch<{ count: number }>("/api/research/reports"),
+          apiFetch<Capabilities>("/api/system/capabilities", { timeoutMs: 45000, retriesOnColdStart: 2 }),
+          apiFetch<{ count: number }>("/api/research/reports", { timeoutMs: 45000, retriesOnColdStart: 1 }),
         ]);
         setCaps(c);
         setReportsCount(r.count);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Failed to connect to backend API.");
       } finally {
+        clearTimeout(wakeTimer);
+        setWaking(false);
         setLoading(false);
       }
     }
     load();
+    return () => clearTimeout(wakeTimer);
   }, []);
 
   return (
@@ -66,16 +71,22 @@ export default function OverviewDashboardPage() {
 
       {error && (
         <AlertBox variant="error" title="Backend Connection Error">
-          {error} — Ensure the FastAPI server is running on{" "}
-          <code>{process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000"}</code>.
+          {error}
         </AlertBox>
       )}
 
       {loading && (
-        <div className="grid gap-4 md:grid-cols-4">
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-28 animate-pulse rounded-xl bg-muted" />
-          ))}
+        <div className="space-y-3">
+          {waking && (
+            <AlertBox variant="info" title="Waking Backend Service">
+              Waiting for backend response (Render free-tier instances can take 30–50s on cold start)...
+            </AlertBox>
+          )}
+          <div className="grid gap-4 md:grid-cols-4">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="h-28 animate-pulse rounded-xl bg-muted" />
+            ))}
+          </div>
         </div>
       )}
 

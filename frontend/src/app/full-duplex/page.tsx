@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, Mic, Radio, Square } from "lucide-react";
-import { WS_URL, apiFetch } from "@/lib/api";
+import { apiFetch, buildWebSocketUrl } from "@/lib/api";
 import { downsampleBuffer, float32ToPcm16Bytes, speakBrowserTTS, stopBrowserTTS } from "@/lib/audio";
 import { AlertBox, Badge, Button, Card, CardBody, CardHeader } from "@/components/ui";
 
@@ -34,6 +34,7 @@ export default function FullDuplexLabPage() {
   } | null>(null);
   const [events, setEvents] = useState<string[]>([]);
 
+  const [wsError, setWsError] = useState<string | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const ctxRef = useRef<AudioContext | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -61,8 +62,18 @@ export default function FullDuplexLabPage() {
   };
 
   const startDuplexStream = async () => {
-    const ws = new WebSocket(`${WS_URL}/ws/duplex/engine-a`);
+    setWsError(null);
+    const wsUrl = buildWebSocketUrl("/ws/duplex/engine-a");
+    if (!wsUrl) {
+      setWsError("WebSocket URL is not configured (NEXT_PUBLIC_API_URL missing).");
+      return;
+    }
+    const ws = new WebSocket(wsUrl);
     wsRef.current = ws;
+    ws.onerror = () => {
+      setWsError("WebSocket connection failed. Check backend URL and CORS origin configuration.");
+      setStreaming(false);
+    };
     ws.onopen = () => {
       ws.send(JSON.stringify({ type: "state", assistant_speaking: assistantSpeaking }));
       setEvents((e) => ["Engine A duplex WebSocket connected", ...e]);
@@ -116,6 +127,8 @@ export default function FullDuplexLabPage() {
             action={<Badge variant="success">Active</Badge>}
           />
           <CardBody className="space-y-4">
+            {wsError && <AlertBox variant="error">{wsError}</AlertBox>}
+
             <div className="flex flex-wrap gap-2">
               <Button
                 variant={duplexMode === "cascaded_duplex" ? "primary" : "secondary"}
@@ -130,6 +143,8 @@ export default function FullDuplexLabPage() {
                 Half-Duplex (Turn-Based)
               </Button>
             </div>
+
+            {wsError && <AlertBox variant="error">{wsError}</AlertBox>}
 
             <div className="flex flex-wrap gap-2">
               {!streaming ? (

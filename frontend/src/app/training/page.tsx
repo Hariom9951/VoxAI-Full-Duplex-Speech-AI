@@ -42,9 +42,14 @@ export default function TrainingLabPage() {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<TrainSummary | null>(null);
 
+  const [isCloudProfile, setIsCloudProfile] = useState(false);
+
   useEffect(() => {
     apiFetch<{ datasets: DatasetMeta[] }>("/api/ml/datasets")
       .then((d) => setDatasets(d.datasets))
+      .catch(() => {});
+    apiFetch<{ profile: string }>("/api/system/capabilities")
+      .then((c) => setIsCloudProfile(c.profile === "cloud"))
       .catch(() => {});
   }, []);
 
@@ -115,7 +120,13 @@ export default function TrainingLabPage() {
             </label>
           </div>
 
-          <Button onClick={runTraining} disabled={loading}>
+          {isCloudProfile && (
+            <AlertBox variant="warning" title="Disabled in Profile A (Cloud 512 MB Mode)">
+              Live ML training requires Profile B local/GPU execution. Precomputed speaker-independent results remain available in Benchmarking and Research Reports.
+            </AlertBox>
+          )}
+
+          <Button onClick={runTraining} disabled={loading || isCloudProfile}>
             <Play className="h-4 w-4" /> {loading ? "Training Models..." : "Run Training Pipeline"}
           </Button>
 

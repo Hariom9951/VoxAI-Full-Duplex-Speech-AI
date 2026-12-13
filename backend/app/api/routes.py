@@ -6,6 +6,7 @@ import asyncio
 import base64
 import json
 import logging
+import time
 from pathlib import Path
 from typing import Any
 
@@ -16,6 +17,7 @@ from fastapi import (
     Form,
     HTTPException,
     Query,
+    Request,
     UploadFile,
     WebSocket,
     WebSocketDisconnect,
@@ -33,7 +35,13 @@ from app.audio.preprocessing import (
 )
 from app.core.config import Settings, get_settings
 from app.core.hardware import inspect_capabilities
-from app.core.privacy import read_validated_audio_upload
+from app.core.privacy import read_validated_audio_upload, validate_audio_duration
+from app.core.security import (
+    SlidingWindowRateLimiter,
+    WebSocketConnectionManager,
+    get_client_ip,
+    is_websocket_origin_allowed,
+)
 from app.duplex.engine_a import ModularDuplexEngineA
 from app.duplex.engine_b_moshi import MoshiFullDuplexEngineB
 from app.duplex.llm import ConversationalLLM
@@ -65,6 +73,8 @@ class ServiceContainer:
             hf_repo=settings.voxai_moshi_hf_repo,
             is_cloud_profile=settings.is_cloud_profile,
         )
+        self.rate_limiter = SlidingWindowRateLimiter(window_seconds=60)
+        self.ws_manager = WebSocketConnectionManager()
 
 
 _container: ServiceContainer | None = None
@@ -75,6 +85,24 @@ def get_services(settings: Settings = Depends(get_settings)) -> ServiceContainer
     if _container is None:
         _container = ServiceContainer(settings)
     return _container
+
+
+def enforce_rate_limit(
+    request: Request,
+    settings: Settings = Depends(get_settings),
+    services: ServiceContainer = Depends(get_services),
+) -> None:
+    ip = get_client_ip(request)
+    services.rate_limiter.check(f"api:{ip}", settings.voxai_rate_limit_rpm)
+
+
+def enforce_llm_rate_limit(
+    request: Request,
+    settings: Settings = Depends(get_settings),
+    services: ServiceContainer = Depends(get_services),
+) -> None:
+    ip = get_client_ip(request)
+    services.rate_limiter.check(f"llm:{ip}", settings.voxai_llm_rate_limit_rpm)
 
 
 class TTSRequest(BaseModel):
@@ -124,12 +152,25 @@ def health(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     }
 
 
-@router.get("/api/system/capabilities")
+@router.get("/api/system/capabilities", dependencies=[Depends(enforce_rate_limit)])
 def system_capabilities(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
-    return inspect_capabilities(is_cloud_profile=settings.is_cloud_profile)
+    caps = inspect_capabilities(is_cloud_profile=settings.is_cloud_profile)
+    caps["llm"] = {
+        "groq_configured": bool(settings.groq_api_key.strip()),
+        "groq_model": settings.groq_model,
+        "local_fallback_available": True,
+    }
+    caps["limits"] = {
+        "max_upload_mb": settings.voxai_max_upload_mb,
+        "max_audio_duration_s": settings.voxai_max_audio_duration_s,
+        "rate_limit_rpm": settings.voxai_rate_limit_rpm,
+        "llm_rate_limit_rpm": settings.voxai_llm_rate_limit_rpm,
+        "max_concurrent_ws": settings.voxai_max_concurrent_ws,
+    }
+    return caps
 
 
-@router.post("/api/audio/analyze")
+@router.post("/api/audio/analyze", dependencies=[Depends(enforce_rate_limit)])
 async def analyze_audio(
     file: UploadFile = File(...),
     denoise: bool = Form(default=False),
@@ -142,9 +183,9 @@ async def analyze_audio(
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Failed to decode audio '{filename}': {exc}") from exc
 
+    validate_audio_duration(audio.size, sr, settings.voxai_max_audio_duration_s)
     cleaned, prep_meta = preprocess_audio(audio, sr=sr, apply_highpass=True, apply_denoise=denoise, normalize=True)
     feats = extract_utterance_features(cleaned, sr=sr, vad=services.asr.vad)
-    # Downsampled waveform preview (up to 400 points) for UI rendering
     step = max(1, cleaned.size // 400)
     waveform_preview = cleaned[::step][:400].tolist()
 
@@ -160,12 +201,12 @@ async def analyze_audio(
     }
 
 
-@router.get("/api/asr/models")
+@router.get("/api/asr/models", dependencies=[Depends(enforce_rate_limit)])
 def list_asr_models(services: ServiceContainer = Depends(get_services)) -> dict[str, Any]:
     return {"models": services.asr.list_models()}
 
 
-@router.post("/api/asr/transcribe")
+@router.post("/api/asr/transcribe", dependencies=[Depends(enforce_rate_limit)])
 async def transcribe_audio(
     file: UploadFile = File(...),
     model_id: str = Form(default="faster-whisper"),
@@ -182,6 +223,7 @@ async def transcribe_audio(
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Invalid audio file '{filename}': {exc}") from exc
 
+    validate_audio_duration(audio.size, sr, settings.voxai_max_audio_duration_s)
     try:
         result = await asyncio.wait_for(
             asyncio.to_thread(
@@ -205,12 +247,12 @@ async def transcribe_audio(
         raise HTTPException(status_code=504, detail="ASR transcription timed out.") from exc
 
 
-@router.get("/api/tts/engines")
+@router.get("/api/tts/engines", dependencies=[Depends(enforce_rate_limit)])
 def list_tts_engines(services: ServiceContainer = Depends(get_services)) -> dict[str, Any]:
     return {"engines": services.tts.list_engines()}
 
 
-@router.post("/api/tts/synthesize")
+@router.post("/api/tts/synthesize", dependencies=[Depends(enforce_rate_limit)])
 async def synthesize_speech(
     req: TTSRequest,
     settings: Settings = Depends(get_settings),
@@ -238,7 +280,7 @@ async def synthesize_speech(
     return res
 
 
-@router.post("/api/tts/synthesize-wav")
+@router.post("/api/tts/synthesize-wav", dependencies=[Depends(enforce_rate_limit)])
 async def synthesize_wav_download(
     req: TTSRequest,
     services: ServiceContainer = Depends(get_services),
@@ -265,23 +307,32 @@ async def synthesize_wav_download(
     )
 
 
-@router.post("/api/duplex/turn")
+@router.post("/api/duplex/turn", dependencies=[Depends(enforce_llm_rate_limit)])
 async def duplex_text_or_voice_turn(
     req: DuplexTurnRequest,
+    settings: Settings = Depends(get_settings),
     services: ServiceContainer = Depends(get_services),
 ) -> dict[str, Any]:
-    return await services.engine_a.process_turn(
-        session_id=req.session_id,
-        user_text=req.user_text,
-        tts_engine=req.tts_engine,
-        tts_voice=req.tts_voice,
-        language=req.language,
-        llm_provider=req.llm_provider,
-        duplex_mode=req.duplex_mode,
-    )
+    try:
+        return await asyncio.wait_for(
+            services.engine_a.process_turn(
+                session_id=req.session_id,
+                user_text=req.user_text,
+                tts_engine=req.tts_engine,
+                tts_voice=req.tts_voice,
+                language=req.language,
+                llm_provider=req.llm_provider,
+                duplex_mode=req.duplex_mode,
+            ),
+            timeout=settings.voxai_request_timeout_s,
+        )
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except TimeoutError as exc:
+        raise HTTPException(status_code=504, detail="Conversational turn timed out.") from exc
 
 
-@router.post("/api/duplex/voice-turn")
+@router.post("/api/duplex/voice-turn", dependencies=[Depends(enforce_llm_rate_limit)])
 async def duplex_audio_turn(
     file: UploadFile = File(...),
     session_id: str = Form(default="default"),
@@ -301,39 +352,45 @@ async def duplex_audio_turn(
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Invalid audio '{filename}': {exc}") from exc
 
+    validate_audio_duration(audio.size, sr, settings.voxai_max_audio_duration_s)
     try:
-        return await services.engine_a.process_turn(
-            session_id=session_id,
-            audio=audio,
-            sample_rate=sr,
-            asr_model=asr_model,
-            tts_engine=tts_engine,
-            tts_voice=tts_voice,
-            language=language,
-            llm_provider=llm_provider,
-            duplex_mode=duplex_mode,
-            assistant_was_speaking=assistant_was_speaking,
+        return await asyncio.wait_for(
+            services.engine_a.process_turn(
+                session_id=session_id,
+                audio=audio,
+                sample_rate=sr,
+                asr_model=asr_model,
+                tts_engine=tts_engine,
+                tts_voice=tts_voice,
+                language=language,
+                llm_provider=llm_provider,
+                duplex_mode=duplex_mode,
+                assistant_was_speaking=assistant_was_speaking,
+            ),
+            timeout=settings.voxai_request_timeout_s,
         )
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except TimeoutError as exc:
+        raise HTTPException(status_code=504, detail="Voice turn timed out.") from exc
 
 
-@router.get("/api/duplex/moshi/status")
+@router.get("/api/duplex/moshi/status", dependencies=[Depends(enforce_rate_limit)])
 def moshi_status(services: ServiceContainer = Depends(get_services)) -> dict[str, Any]:
     return services.engine_b.status()
 
 
-@router.post("/api/duplex/moshi/probe")
+@router.post("/api/duplex/moshi/probe", dependencies=[Depends(enforce_rate_limit)])
 def moshi_probe(services: ServiceContainer = Depends(get_services)) -> dict[str, Any]:
     return services.engine_b.run_synthetic_codec_step_probe()
 
 
-@router.get("/api/ml/datasets")
+@router.get("/api/ml/datasets", dependencies=[Depends(enforce_rate_limit)])
 def ml_datasets() -> dict[str, Any]:
     return {"datasets": list_datasets()}
 
 
-@router.post("/api/ml/train")
+@router.post("/api/ml/train", dependencies=[Depends(enforce_rate_limit)])
 async def ml_train(
     req: TrainRequest,
     settings: Settings = Depends(get_settings),
@@ -360,13 +417,13 @@ async def ml_train(
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
-@router.get("/api/research/reports")
+@router.get("/api/research/reports", dependencies=[Depends(enforce_rate_limit)])
 def get_research_reports(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     reports = load_saved_reports(settings.voxai_research_dir)
     return {"reports": reports, "count": len(reports)}
 
 
-@router.get("/api/research/reports/{report_name}/download")
+@router.get("/api/research/reports/{report_name}/download", dependencies=[Depends(enforce_rate_limit)])
 def download_research_report(
     report_name: str,
     fmt: str = Query(default="json", pattern="^(json|csv)$"),
@@ -380,7 +437,7 @@ def download_research_report(
     return FileResponse(path=str(target), filename=target.name, media_type=media)
 
 
-@router.post("/api/research/benchmark/asr")
+@router.post("/api/research/benchmark/asr", dependencies=[Depends(enforce_rate_limit)])
 async def trigger_asr_benchmark(
     req: BenchmarkASRRequest,
     settings: Settings = Depends(get_settings),
@@ -399,7 +456,7 @@ async def trigger_asr_benchmark(
     )
 
 
-@router.post("/api/research/benchmark/tts")
+@router.post("/api/research/benchmark/tts", dependencies=[Depends(enforce_rate_limit)])
 async def trigger_tts_benchmark(
     req: BenchmarkTTSRequest,
     settings: Settings = Depends(get_settings),
@@ -415,20 +472,55 @@ async def trigger_tts_benchmark(
     )
 
 
+async def _prepare_ws_session(websocket: WebSocket, settings: Settings, services: ServiceContainer) -> str | None:
+    if not is_websocket_origin_allowed(websocket, settings):
+        await websocket.close(code=1008, reason="Origin not allowed")
+        return None
+    ip = get_client_ip(websocket)
+    ok, reason = services.ws_manager.try_acquire(
+        ip,
+        max_total=settings.voxai_max_concurrent_ws,
+        max_per_ip=settings.voxai_max_ws_per_ip,
+    )
+    if not ok:
+        await websocket.close(code=1013, reason=reason)
+        return None
+    await websocket.accept()
+    return ip
+
+
 @router.websocket("/ws/asr")
 async def ws_realtime_asr(websocket: WebSocket) -> None:
     """Real-time microphone PCM16/WAV streaming transcription over WebSocket."""
-    await websocket.accept()
     settings = get_settings()
     services = get_services(settings)
+    ip = await _prepare_ws_session(websocket, settings, services)
+    if ip is None:
+        return
+
     pcm_buffer = bytearray()
     model_id = "faster-whisper"
     language = "en"
+    started_at = time.monotonic()
+    msg_count = 0
 
     try:
         while True:
-            msg = await websocket.receive()
+            if time.monotonic() - started_at > settings.voxai_ws_max_session_s:
+                await websocket.send_json({"type": "error", "detail": "WebSocket session time limit reached."})
+                await websocket.close(code=1000)
+                break
+            msg = await asyncio.wait_for(websocket.receive(), timeout=settings.voxai_ws_max_session_s)
+            msg_count += 1
+            if msg_count > settings.voxai_ws_max_msgs:
+                await websocket.send_json({"type": "error", "detail": "WebSocket message limit reached."})
+                await websocket.close(code=1008)
+                break
+
             if "text" in msg and msg["text"]:
+                if len(msg["text"].encode("utf-8")) > settings.voxai_ws_max_msg_bytes:
+                    await websocket.send_json({"type": "error", "detail": "Control message too large."})
+                    continue
                 try:
                     ctrl = json.loads(msg["text"])
                 except json.JSONDecodeError:
@@ -459,6 +551,9 @@ async def ws_realtime_asr(websocket: WebSocket) -> None:
                         await websocket.send_json({"type": "error", "detail": str(exc)})
             elif "bytes" in msg and msg["bytes"]:
                 chunk = msg["bytes"]
+                if len(chunk) > settings.voxai_ws_max_msg_bytes:
+                    await websocket.send_json({"type": "error", "detail": "Audio frame exceeds max frame size."})
+                    continue
                 if len(pcm_buffer) + len(chunk) > settings.max_upload_bytes:
                     await websocket.send_json({"type": "error", "detail": "Audio stream buffer limit exceeded."})
                     pcm_buffer.clear()
@@ -467,34 +562,59 @@ async def ws_realtime_asr(websocket: WebSocket) -> None:
                 arr = pcm16_to_float32(chunk)
                 prob = services.asr.vad.speech_probability_frame(arr[:512]) if arr.size >= 512 else 0.0
                 await websocket.send_json({"type": "vad_level", "speech_probability": round(prob, 4), "buffered_bytes": len(pcm_buffer)})
-    except WebSocketDisconnect:
+    except (WebSocketDisconnect, TimeoutError):
         pass
+    finally:
+        services.ws_manager.release(ip)
 
 
 @router.websocket("/ws/duplex/engine-a")
 async def ws_duplex_engine_a(websocket: WebSocket) -> None:
     """Engine A streaming duplex WebSocket: accepts JSON/PCM16 audio and performs barge-in + turn replies."""
-    await websocket.accept()
     settings = get_settings()
     services = get_services(settings)
+    ip = await _prepare_ws_session(websocket, settings, services)
+    if ip is None:
+        return
+
     session_id = "ws_default"
     assistant_speaking = False
     pcm_buffer = bytearray()
+    started_at = time.monotonic()
+    msg_count = 0
 
     try:
         while True:
-            msg = await websocket.receive()
+            if time.monotonic() - started_at > settings.voxai_ws_max_session_s:
+                await websocket.send_json({"type": "error", "detail": "WebSocket session time limit reached."})
+                await websocket.close(code=1000)
+                break
+            msg = await asyncio.wait_for(websocket.receive(), timeout=settings.voxai_ws_max_session_s)
+            msg_count += 1
+            if msg_count > settings.voxai_ws_max_msgs:
+                await websocket.send_json({"type": "error", "detail": "WebSocket message limit reached."})
+                await websocket.close(code=1008)
+                break
+
             if "text" in msg and msg["text"]:
-                data = json.loads(msg["text"])
+                if len(msg["text"].encode("utf-8")) > settings.voxai_ws_max_msg_bytes:
+                    await websocket.send_json({"type": "error", "detail": "Message exceeds max size."})
+                    continue
+                try:
+                    data = json.loads(msg["text"])
+                except json.JSONDecodeError:
+                    await websocket.send_json({"type": "error", "detail": "Invalid JSON message."})
+                    continue
                 kind = data.get("type")
                 if kind == "state":
-                    session_id = str(data.get("session_id", session_id))
+                    session_id = str(data.get("session_id", session_id))[:64]
                     assistant_speaking = bool(data.get("assistant_speaking", assistant_speaking))
                     await websocket.send_json({"type": "state_ack", "assistant_speaking": assistant_speaking})
                 elif kind == "text_turn":
+                    services.rate_limiter.check(f"llm_ws:{ip}", settings.voxai_llm_rate_limit_rpm)
                     res = await services.engine_a.process_turn(
                         session_id=session_id,
-                        user_text=str(data.get("text", "")),
+                        user_text=str(data.get("text", ""))[:2000],
                         tts_engine=str(data.get("tts_engine", "browser")),
                         tts_voice=str(data.get("tts_voice", "af_heart")),
                         language=str(data.get("language", "en")),
@@ -507,19 +627,30 @@ async def ws_duplex_engine_a(websocket: WebSocket) -> None:
                         continue
                     arr = pcm16_to_float32(bytes(pcm_buffer))
                     pcm_buffer.clear()
-                    res = await services.engine_a.process_turn(
-                        session_id=session_id,
-                        audio=arr,
-                        asr_model=str(data.get("asr_model", "faster-whisper")),
-                        tts_engine=str(data.get("tts_engine", "browser")),
-                        tts_voice=str(data.get("tts_voice", "af_heart")),
-                        language=str(data.get("language", "en")),
-                        duplex_mode=str(data.get("duplex_mode", "cascaded_duplex")),
-                        assistant_was_speaking=assistant_speaking,
-                    )
-                    await websocket.send_json({"type": "turn_response", **res})
+                    services.rate_limiter.check(f"llm_ws:{ip}", settings.voxai_llm_rate_limit_rpm)
+                    try:
+                        res = await services.engine_a.process_turn(
+                            session_id=session_id,
+                            audio=arr,
+                            asr_model=str(data.get("asr_model", "faster-whisper")),
+                            tts_engine=str(data.get("tts_engine", "browser")),
+                            tts_voice=str(data.get("tts_voice", "af_heart")),
+                            language=str(data.get("language", "en")),
+                            duplex_mode=str(data.get("duplex_mode", "cascaded_duplex")),
+                            assistant_was_speaking=assistant_speaking,
+                        )
+                        await websocket.send_json({"type": "turn_response", **res})
+                    except RuntimeError as exc:
+                        await websocket.send_json({"type": "error", "detail": str(exc)})
             elif "bytes" in msg and msg["bytes"]:
                 chunk = msg["bytes"]
+                if len(chunk) > settings.voxai_ws_max_msg_bytes:
+                    await websocket.send_json({"type": "error", "detail": "Audio frame too large."})
+                    continue
+                if len(pcm_buffer) + len(chunk) > settings.max_upload_bytes:
+                    await websocket.send_json({"type": "error", "detail": "Audio buffer limit exceeded."})
+                    pcm_buffer.clear()
+                    continue
                 pcm_buffer.extend(chunk)
                 arr = pcm16_to_float32(chunk)
                 eval_res = services.engine_a.detector.evaluate_chunk(
@@ -530,30 +661,36 @@ async def ws_duplex_engine_a(websocket: WebSocket) -> None:
                 if eval_res["barge_in_triggered"]:
                     assistant_speaking = False
                 await websocket.send_json({"type": "duplex_telemetry", **eval_res})
-    except WebSocketDisconnect:
+    except (WebSocketDisconnect, TimeoutError):
         pass
+    except HTTPException as exc:
+        await websocket.send_json({"type": "error", "detail": exc.detail})
+    finally:
+        services.ws_manager.release(ip)
 
 
 @router.websocket("/ws/duplex/moshi")
 async def ws_duplex_moshi_bridge(websocket: WebSocket) -> None:
     """Engine B Native Moshi WebSocket endpoint (bridges to remote GPU Moshi server if configured)."""
-    await websocket.accept()
     settings = get_settings()
     services = get_services(settings)
-    status_info = services.engine_b.status()
-
-    if not settings.voxai_moshi_ws_url:
-        await websocket.send_json(
-            {
-                "type": "unavailable",
-                "detail": status_info["blocker_reason"],
-                "status": status_info,
-            }
-        )
-        await websocket.close(code=1008)
+    ip = await _prepare_ws_session(websocket, settings, services)
+    if ip is None:
         return
 
+    status_info = services.engine_b.status()
     try:
+        if not settings.voxai_moshi_ws_url:
+            await websocket.send_json(
+                {
+                    "type": "unavailable",
+                    "detail": status_info["blocker_reason"],
+                    "status": status_info,
+                }
+            )
+            await websocket.close(code=1008)
+            return
+
         import websockets
 
         async with websockets.connect(settings.voxai_moshi_ws_url) as upstream:
@@ -561,9 +698,11 @@ async def ws_duplex_moshi_bridge(websocket: WebSocket) -> None:
                 while True:
                     msg = await websocket.receive()
                     if "bytes" in msg and msg["bytes"] is not None:
-                        await upstream.send(msg["bytes"])
+                        if len(msg["bytes"]) <= settings.voxai_ws_max_msg_bytes:
+                            await upstream.send(msg["bytes"])
                     elif "text" in msg and msg["text"] is not None:
-                        await upstream.send(msg["text"])
+                        if len(msg["text"].encode("utf-8")) <= settings.voxai_ws_max_msg_bytes:
+                            await upstream.send(msg["text"])
 
             async def _upstream_to_client() -> None:
                 async for out in upstream:
@@ -572,7 +711,14 @@ async def ws_duplex_moshi_bridge(websocket: WebSocket) -> None:
                     else:
                         await websocket.send_text(out)
 
-            await asyncio.gather(_client_to_upstream(), _upstream_to_client())
+            await asyncio.wait_for(
+                asyncio.gather(_client_to_upstream(), _upstream_to_client()),
+                timeout=settings.voxai_ws_max_session_s,
+            )
+    except (WebSocketDisconnect, TimeoutError):
+        pass
     except Exception as exc:
         await websocket.send_json({"type": "error", "detail": f"Moshi upstream bridge error: {exc}"})
         await websocket.close(code=1011)
+    finally:
+        services.ws_manager.release(ip)

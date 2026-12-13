@@ -2,7 +2,7 @@
 
 import React, { useRef, useState } from "react";
 import { Mic, Send, Square, Trash2, Volume2 } from "lucide-react";
-import { API_URL, apiFetch } from "@/lib/api";
+import { apiFetch, resolveApiUrl } from "@/lib/api";
 import {
   downsampleBuffer,
   encodeFloat32ToWavBlob,
@@ -130,7 +130,9 @@ export default function AssistantPage() {
       fd.append("tts_engine", ttsEngine);
       fd.append("language", language);
 
-      const resp = await fetch(`${API_URL}/api/duplex/voice-turn`, { method: "POST", body: fd });
+      const baseUrl = resolveApiUrl();
+      if (!baseUrl) throw new Error("NEXT_PUBLIC_API_URL is not configured.");
+      const resp = await fetch(`${baseUrl}/api/duplex/voice-turn`, { method: "POST", body: fd });
       const data = await resp.json();
       if (!resp.ok) throw new Error(data.detail || "Voice turn failed");
       setMessages((prev) => [

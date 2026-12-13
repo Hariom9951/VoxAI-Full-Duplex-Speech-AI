@@ -23,3 +23,24 @@ test("all 9 VoxAI frontend workspaces exist", () => {
     assert.equal(fs.existsSync(full), true, `Missing workspace page: ${rel}`);
   }
 });
+
+test("no hardcoded localhost URLs appear in workspace pages", () => {
+  for (const rel of expectedPages) {
+    const content = fs.readFileSync(path.join(appDir, rel), "utf-8");
+    assert.equal(
+      content.includes("127.0.0.1") || content.includes("localhost"),
+      false,
+      `Hardcoded localhost URL found in ${rel}`
+    );
+  }
+});
+
+test("WebSocket URL builder upgrades https to wss and http to ws", () => {
+  const apiSource = fs.readFileSync(
+    path.resolve(process.cwd(), "src", "lib", "api.ts"),
+    "utf-8"
+  );
+  assert.equal(apiSource.includes('replace(/^https:/i, "wss:")'), true);
+  assert.equal(apiSource.includes('replace(/^http:/i, "ws:")'), true);
+  assert.equal(apiSource.includes("NEXT_PUBLIC_API_URL"), true);
+});

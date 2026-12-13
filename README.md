@@ -50,7 +50,7 @@ flowchart LR
 
 ## Actual Measured Experimental Results
 
-> Hardware used for local measurements: **Windows 11, Intel Core i5-1135G7 (8 logical CPUs), 7.75 GB RAM, CPU inference** (local NVIDIA MX450 2 GB VRAM is below CUDA 7B requirements). Every number below comes from executed scripts saved in [research/reports/](file:///c:/Users/HP/OneDrive/Desktop/VoxAI/research/reports).
+> Hardware used for local measurements: **Windows 11, Intel Core i5-1135G7 (8 logical CPUs), 7.75 GB RAM, CPU inference** (local NVIDIA MX450 2 GB VRAM is below CUDA 7B requirements). **Scope Note:** Local ASR, TTS, LoRA fine-tuning, and speaker-independent ML classifier runs use small public evaluation subsets (`6–60` utterances from LibriSpeech) as reproducible preliminary baselines rather than full-scale 1000-hour benchmarks. Every number below comes from executed scripts saved in [research/reports/](file:///c:/Users/HP/OneDrive/Desktop/VoxAI/research/reports).
 
 ### 1. ASR Benchmark (`hf-internal-testing/librispeech_asr_dummy`, 6 utterances, Clean vs 10 dB SNR Noise)
 
@@ -169,6 +169,7 @@ See [`.env.example`](file:///c:/Users/HP/OneDrive/Desktop/VoxAI/.env.example) fo
 
 ## Documentation & Notebooks
 
+- [DEPLOYMENT_CHECKLIST.md](file:///c:/Users/HP/OneDrive/Desktop/VoxAI/DEPLOYMENT_CHECKLIST.md) — Step-by-step Render Free + Vercel Hobby + CORS + GHCR checklist
 - [docs/RESEARCH_METHODOLOGY.md](file:///c:/Users/HP/OneDrive/Desktop/VoxAI/docs/RESEARCH_METHODOLOGY.md)
 - [docs/DEPLOYMENT.md](file:///c:/Users/HP/OneDrive/Desktop/VoxAI/docs/DEPLOYMENT.md)
 - [research/model_cards/MODEL_CARDS.md](file:///c:/Users/HP/OneDrive/Desktop/VoxAI/research/model_cards/MODEL_CARDS.md)

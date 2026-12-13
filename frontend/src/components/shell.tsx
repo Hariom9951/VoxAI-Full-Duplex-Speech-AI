@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -34,23 +34,37 @@ const NAV_ITEMS = [
   { href: "/reports", label: "Research Reports", icon: FileText },
 ];
 
+function subscribeTheme(callback: () => void): () => void {
+  window.addEventListener("voxai-theme-change", callback);
+  window.addEventListener("storage", callback);
+  return () => {
+    window.removeEventListener("voxai-theme-change", callback);
+    window.removeEventListener("storage", callback);
+  };
+}
+
+function getThemeSnapshot(): boolean {
+  const saved = localStorage.getItem("voxai_theme");
+  return saved ? saved === "dark" : true;
+}
+
+function getServerThemeSnapshot(): boolean {
+  return true;
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const [dark, setDark] = useState(true);
+  const dark = useSyncExternalStore(subscribeTheme, getThemeSnapshot, getServerThemeSnapshot);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
-    const saved = localStorage.getItem("voxai_theme");
-    const isDark = saved ? saved === "dark" : true;
-    setDark(isDark);
-    document.documentElement.classList.toggle("dark", isDark);
-  }, []);
+    document.documentElement.classList.toggle("dark", dark);
+  }, [dark]);
 
   const toggleTheme = () => {
     const next = !dark;
-    setDark(next);
     localStorage.setItem("voxai_theme", next ? "dark" : "light");
-    document.documentElement.classList.toggle("dark", next);
+    window.dispatchEvent(new Event("voxai-theme-change"));
   };
 
   return (
@@ -138,7 +152,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </span>
           </div>
           <div className="text-xs text-muted-foreground">
-            Privacy: ephemeral audio processing (no default disk storage)
+            Privacy: ephemeral audio (no default storage; Groq API used only if enabled on backend)
           </div>
         </header>
         <main className="flex-1 p-4 lg:p-8 max-w-7xl w-full mx-auto">{children}</main>

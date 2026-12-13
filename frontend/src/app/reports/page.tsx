@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { Download } from "lucide-react";
-import { API_URL, apiFetch } from "@/lib/api";
+import { apiFetch, resolveApiUrl } from "@/lib/api";
 import { Badge, Card, CardBody, CardHeader } from "@/components/ui";
 
 interface ReportSummary {
@@ -19,6 +19,8 @@ export default function ResearchReportsPage() {
   }, []);
 
   const entries = Object.entries(reports);
+
+  const baseUrl = resolveApiUrl();
 
   return (
     <div className="space-y-6">
@@ -47,13 +49,13 @@ export default function ResearchReportsPage() {
                 <div className="flex items-center gap-2">
                   <Badge variant="success">Verified JSON/CSV</Badge>
                   <a
-                    href={`${API_URL}/api/research/reports/${name}/download?fmt=json`}
+                    href={`${baseUrl}/api/research/reports/${name}/download?fmt=json`}
                     className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted"
                   >
                     <Download className="h-3.5 w-3.5" /> JSON
                   </a>
                   <a
-                    href={`${API_URL}/api/research/reports/${name}/download?fmt=csv`}
+                    href={`${baseUrl}/api/research/reports/${name}/download?fmt=csv`}
                     className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted"
                   >
                     <Download className="h-3.5 w-3.5" /> CSV

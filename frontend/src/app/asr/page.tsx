@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { Mic, Square, Upload } from "lucide-react";
-import { API_URL, WS_URL, apiFetch } from "@/lib/api";
+import { apiFetch, buildWebSocketUrl, resolveApiUrl } from "@/lib/api";
 import { downsampleBuffer, float32ToPcm16Bytes } from "@/lib/audio";
 import { AlertBox, Badge, Button, Card, CardBody, CardHeader } from "@/components/ui";
 
@@ -68,7 +68,9 @@ export default function ASRLabPage() {
       fd.append("apply_vad", String(applyVad));
       fd.append("reference_text", referenceText);
 
-      const resp = await fetch(`${API_URL}/api/asr/transcribe`, { method: "POST", body: fd });
+      const baseUrl = resolveApiUrl();
+      if (!baseUrl) throw new Error("NEXT_PUBLIC_API_URL is not configured.");
+      const resp = await fetch(`${baseUrl}/api/asr/transcribe`, { method: "POST", body: fd });
       const data = await resp.json();
       if (!resp.ok) throw new Error(data.detail || "Transcription failed");
       setResult(data);
@@ -82,10 +84,16 @@ export default function ASRLabPage() {
   const startLiveMic = async () => {
     setError(null);
     try {
-      const ws = new WebSocket(`${WS_URL}/ws/asr`);
+      const wsUrl = buildWebSocketUrl("/ws/asr");
+      if (!wsUrl) throw new Error("WebSocket URL is not configured (NEXT_PUBLIC_API_URL missing).");
+      const ws = new WebSocket(wsUrl);
       wsRef.current = ws;
       ws.onopen = () => {
         ws.send(JSON.stringify({ type: "config", model_id: modelId, language }));
+      };
+      ws.onerror = () => {
+        setError("WebSocket connection failed. Verify backend URL and CORS origin settings.");
+        setLiveActive(false);
       };
       ws.onmessage = (ev) => {
         const msg = JSON.parse(ev.data);
@@ -128,6 +136,56 @@ export default function ASRLabPage() {
     if (wsRef.current?.readyState === WebSocket.OPEN) {
       wsRef.current.send(JSON.stringify({ type: "flush" }));
     }
+  };
+
+  const runBrowserSpeechASR = () => {
+    setError(null);
+    type SpeechRecCtor = new () => {
+      lang: string;
+      interimResults: boolean;
+      maxAlternatives: number;
+      onresult: (ev: { results: ArrayLike<ArrayLike<{ transcript: string; confidence: number }>> }) => void;
+      onerror: (ev: { error: string }) => void;
+      start: () => void;
+    };
+    const w = window as unknown as {
+      SpeechRecognition?: SpeechRecCtor;
+      webkitSpeechRecognition?: SpeechRecCtor;
+    };
+    const Rec = w.SpeechRecognition || w.webkitSpeechRecognition;
+    if (!Rec) {
+      setError("Browser Web Speech Recognition API is not supported in this browser (use Chrome/Edge).");
+      return;
+    }
+    const rec = new Rec();
+    rec.lang = language === "hi" ? "hi-IN" : "en-US";
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    setLoading(true);
+    const t0 = performance.now();
+    rec.onresult = (ev) => {
+      const alt = ev.results[0]?.[0];
+      const text = alt?.transcript || "";
+      const conf = typeof alt?.confidence === "number" ? alt.confidence : null;
+      setResult({
+        model_id: "browser-web-speech",
+        display_name: "Browser Web Speech API",
+        text,
+        language: rec.lang,
+        confidence: conf,
+        segments: [{ start_s: 0, end_s: 0, text, confidence: conf }],
+        audio_duration_s: 0,
+        inference_latency_ms: Math.round(performance.now() - t0),
+        real_time_factor: 0,
+        memory_rss_mb: null,
+      });
+      setLoading(false);
+    };
+    rec.onerror = (ev) => {
+      setError(`Browser speech recognition error: ${ev.error}`);
+      setLoading(false);
+    };
+    rec.start();
   };
 
   return (
@@ -220,6 +278,10 @@ export default function ASRLabPage() {
                 <Square className="h-4 w-4" /> Stop & Transcribe (VAD {(vadProb * 100).toFixed(0)}%)
               </Button>
             )}
+
+            <Button variant="secondary" onClick={runBrowserSpeechASR} disabled={loading}>
+              <Mic className="h-4 w-4" /> Browser Speech ASR (Cloud-Safe)
+            </Button>
           </div>
 
           {error && <AlertBox variant="error">{error}</AlertBox>}

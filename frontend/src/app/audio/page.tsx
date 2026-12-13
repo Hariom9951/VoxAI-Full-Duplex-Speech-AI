@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { Upload } from "lucide-react";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { API_URL } from "@/lib/api";
+import { resolveApiUrl } from "@/lib/api";
 import { AlertBox, Badge, Card, CardBody, CardHeader } from "@/components/ui";
 
 interface AudioAnalysis {
@@ -40,7 +40,9 @@ export default function AudioProcessingLabPage() {
       const fd = new FormData();
       fd.append("file", file);
       fd.append("denoise", String(denoise));
-      const resp = await fetch(`${API_URL}/api/audio/analyze`, { method: "POST", body: fd });
+      const baseUrl = resolveApiUrl();
+      if (!baseUrl) throw new Error("NEXT_PUBLIC_API_URL is not configured.");
+      const resp = await fetch(`${baseUrl}/api/audio/analyze`, { method: "POST", body: fd });
       const data = await resp.json();
       if (!resp.ok) throw new Error(data.detail || "Audio analysis failed");
       setAnalysis(data);

@@ -52,6 +52,7 @@ interface ReportsResponse {
 export default function BenchmarkingPage() {
   const [reports, setReports] = useState<ReportsMap>({});
   const [running, setRunning] = useState(false);
+  const [isCloudProfile, setIsCloudProfile] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const loadReports = () => {
@@ -62,6 +63,9 @@ export default function BenchmarkingPage() {
 
   useEffect(() => {
     loadReports();
+    apiFetch<{ profile: string }>("/api/system/capabilities")
+      .then((c) => setIsCloudProfile(c.profile === "cloud"))
+      .catch(() => {});
   }, []);
 
   const runASRBench = async () => {
@@ -96,8 +100,9 @@ export default function BenchmarkingPage() {
           title="Research & Benchmarking"
           subtitle="Real measured experiments — zero fabricated metrics. Unexecuted benchmarks are explicitly marked."
           action={
-            <Button onClick={runASRBench} disabled={running}>
-              <Play className="h-4 w-4" /> {running ? "Running ASR Bench..." : "Run ASR Benchmark"}
+            <Button onClick={runASRBench} disabled={running || isCloudProfile}>
+              <Play className="h-4 w-4" />{" "}
+              {isCloudProfile ? "Cloud Mode (Precomputed)" : running ? "Running ASR Bench..." : "Run ASR Benchmark"}
             </Button>
           }
         />
