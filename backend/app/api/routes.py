@@ -38,7 +38,6 @@ from app.duplex.engine_a import ModularDuplexEngineA
 from app.duplex.engine_b_moshi import MoshiFullDuplexEngineB
 from app.duplex.llm import ConversationalLLM
 from app.ml.datasets import list_datasets
-from app.ml.trainers import train_classical_and_lstm
 from app.research.benchmarks import load_saved_reports, run_asr_benchmark, run_tts_benchmark
 from app.tts.service import TTSService
 
@@ -344,6 +343,8 @@ async def ml_train(
             status_code=503,
             detail="Live ML training is disabled in Profile A (512 MB cloud demo). View precomputed runs in Research Reports.",
         )
+    from app.ml.trainers import train_classical_and_lstm
+
     try:
         return await asyncio.to_thread(
             train_classical_and_lstm,

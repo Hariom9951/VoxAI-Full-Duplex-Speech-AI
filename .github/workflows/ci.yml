@@ -26,7 +26,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements-dev.txt
       - name: Ruff lint
-        run: ruff check app tests
+        run: ruff check app tests scripts
       - name: Bandit security scan
         run: bandit -c pyproject.toml -r app -ll
       - name: Pytest lightweight unit & integration suite
@@ -67,17 +67,33 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build and push cloud backend image
+      - name: Build and verify cloud backend image (<=512MB Render target)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: backend/Dockerfile.cloud
+          load: true
+          tags: ghcr.io/hariom9951/voxai-full-duplex-speech-ai:latest
+      - name: Smoke test cloud container health & memory
+        run: |
+          docker images ghcr.io/hariom9951/voxai-full-duplex-speech-ai:latest
+          docker run -d --name voxai-cloud-smoke -p 8000:8000 --memory=512m ghcr.io/hariom9951/voxai-full-duplex-speech-ai:latest
+          sleep 4
+          curl -fsS http://127.0.0.1:8000/health
+          curl -fsS http://127.0.0.1:8000/api/system/capabilities | head -c 500
+          docker stats --no-stream voxai-cloud-smoke
+          docker rm -f voxai-cloud-smoke
+      - name: Push cloud backend image to GHCR
         uses: docker/build-push-action@v6
         with:
           context: .
           file: backend/Dockerfile.cloud
           push: true
-          tags: ghcr.io/${{ github.repository_owner }}/voxai-backend-cloud:latest
-      - name: Build and push frontend image
+          tags: ghcr.io/hariom9951/voxai-full-duplex-speech-ai:latest
+      - name: Build and push frontend image to GHCR
         uses: docker/build-push-action@v6
         with:
           context: .
           file: frontend/Dockerfile
           push: true
-          tags: ghcr.io/${{ github.repository_owner }}/voxai-frontend:latest
+          tags: ghcr.io/hariom9951/voxai-full-duplex-speech-ai-frontend:latest

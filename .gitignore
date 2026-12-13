@@ -1,21 +1,25 @@
-# Byte-compiled / Python
+# Byte-compiled / Python packaging (anchored so frontend/src/lib is never ignored)
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
 .Python
-build/
+/build/
+backend/build/
 develop-eggs/
-dist/
+/dist/
+backend/dist/
 downloads/
 eggs/
 .eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
+/lib/
+/lib64/
+backend/lib/
+backend/lib64/
+/parts/
+/sdist/
+/var/
+/wheels/
 *.egg-info/
 .installed.cfg
 *.egg
