@@ -1,0 +1,6 @@
+# Full GPU & Native Moshi Full-Duplex Profile (Requires >=16-24 GB VRAM / Linux CUDA recommended)
+-r requirements-train.txt
+
+moshi>=0.2.2
+sphn>=0.2.0
+bitsandbytes>=0.45.0; sys_platform == "linux"
